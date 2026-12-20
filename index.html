@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a10">
+<title>MY DIARY — личный дневник</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+ --bg:#090a10;--surface:#12141e;--surface2:#1a1d29;--line:#2b3040;
+ --text:#f4f5fb;--muted:#9ba2b5;--accent:#b69cff;--accent2:#7f6be0;
+ --good:#9bd65b;--danger:#ff6b7a;--shadow:#0005;
+}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% -10%,#292044 0,transparent 35%),var(--bg);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif;overflow-x:hidden;padding-bottom:30px}
+button,input,textarea,select{font:inherit;font-size:16px}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+header{max-width:1150px;margin:auto;padding:24px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.logo{font-weight:850;letter-spacing:1px;font-size:21px}.logo span{color:var(--accent)}.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.status-pill{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}
+.status-pill.live{color:var(--good);border-color:#496b2b}.date{color:var(--muted);font-size:13px}
+main{max-width:1150px;margin:auto;padding:10px 22px 60px}
+.hero{position:relative;overflow:hidden;padding:27px;border:1px solid var(--line);border-radius:25px;background:linear-gradient(130deg,var(--surface2),var(--surface) 72%);box-shadow:0 15px 45px var(--shadow)}
+.hero:after{content:var(--hero-symbol,"✦");position:absolute;right:25px;top:-15px;font-size:115px;color:var(--accent);opacity:.13}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--accent)}
+.hero h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(32px,6vw,53px);margin:10px 0;line-height:1.08}
+.hero p{margin:0;color:var(--muted);font-size:14px}
+nav{display:flex;gap:8px;overflow:auto;padding:18px 0 14px;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav button,.secondary{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:11px 16px;border-radius:30px;white-space:nowrap;min-height:43px}
+nav button.active{background:var(--text);color:#11121a;border-color:var(--text)}
+h2{font-family:Georgia,serif;font-size:28px;font-weight:400;margin:22px 0 8px}
+h3{margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;margin-top:14px}
+.day,.card,.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px var(--shadow)}
+.day{padding:14px;min-width:0}.day h3{font-size:15px}
+.lesson{padding:10px;margin:8px 0;background:var(--surface2);border-radius:11px;border-left:3px solid var(--accent);overflow-wrap:anywhere}
+.lesson small{display:block;color:var(--accent);font-size:11px;margin-bottom:4px}.lesson b{font-size:13px;font-weight:650;line-height:1.35}.lesson em{display:block;color:var(--muted);font-size:11px;margin-top:4px;font-style:normal;line-height:1.35}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px;margin:14px 0}.card{padding:17px;min-width:0}.card strong{display:block;font-size:25px;margin-top:5px}
+.panel{padding:18px;margin-top:13px}
+table{width:100%;border-collapse:collapse;overflow:hidden;border-radius:13px;background:var(--surface2);table-layout:fixed}
+th,td{border:1px solid var(--line);padding:11px 8px;text-align:center;overflow-wrap:anywhere}th{background:#222638;font-weight:650}.time-green{background:#8acb4c;color:#11180a}
+label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
+input,select,textarea{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0c0e16;color:var(--text);margin:4px 0 12px;min-height:44px}
+textarea{resize:vertical}.primary{border:0;border-radius:12px;background:var(--accent);color:#151020;padding:12px 18px;font-weight:750;min-height:46px}
+.secondary{padding:8px 12px;min-height:38px}.danger-btn{border:1px solid #6e2b36;background:#2a1218;color:var(--danger);padding:7px 11px;border-radius:10px;min-height:36px}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.task{display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface2);border-radius:12px;margin:8px 0;min-width:0}
+.task input{width:20px;min-height:20px;margin:0;flex:0 0 auto}.task span{min-width:0;overflow-wrap:anywhere}.task.done span{text-decoration:line-through;color:var(--muted)}
+.task .delete{margin-left:auto;background:transparent;border:0;color:var(--muted);font-size:20px;min-width:35px;min-height:35px}
+.hidden{display:none!important}
+.setting-line{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:12px 0;border-bottom:1px solid var(--line)}.setting-line:last-child{border:0}
+.setting-line select{max-width:210px;margin:0}
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin-top:12px}
+.theme-choice{border:1px solid var(--line);background:var(--surface2);color:var(--text);padding:12px;border-radius:13px;text-align:left;min-height:65px}
+.theme-choice.active{border:2px solid var(--accent);padding:11px}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:11px;background:var(--surface2);margin:6px 0}
+.foot{font-size:11px;color:var(--muted);line-height:1.5;margin-top:22px}
+#snowLayer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:15;display:none}
+.snowflake{position:absolute;top:-24px;color:#fff;opacity:.85;text-shadow:0 0 8px #d9edff;animation:snowFall linear infinite;will-change:transform}
+@keyframes snowFall{0%{transform:translate3d(0,-5vh,0) rotate(0deg)}100%{transform:translate3d(var(--drift),110vh,0) rotate(360deg)}}
+.snow-toggle{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px;background:var(--surface2);border-radius:12px}
+.snow-toggle input{width:20px;min-height:20px;margin:0;accent-color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.snowflake{animation:none!important;display:none!important}}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+ body{padding-bottom:calc(95px + env(safe-area-inset-bottom))}
+ header{padding:16px 15px 8px}.logo{font-size:19px}.date{font-size:11px;text-align:right}
+ main{padding:8px 13px 25px}.hero{padding:21px 18px;border-radius:20px}.hero h1{font-size:clamp(30px,8vw,41px);max-width:85%}.hero p{font-size:13px;max-width:90%}
+ nav{position:fixed;z-index:20;left:9px;right:9px;bottom:calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:0;padding:7px;background:#141621ed;border:1px solid #383c4d;border-radius:18px;box-shadow:0 9px 35px #0009;backdrop-filter:blur(16px)}
+ nav button{white-space:normal;min-width:0;min-height:45px;padding:6px 2px;font-size:10px;line-height:1.1;border:0;border-radius:11px}
+ h2{font-size:25px;margin-top:19px}.grid{grid-template-columns:1fr;gap:9px}.day{padding:13px}
+ .lesson{display:grid;grid-template-columns:54px minmax(0,1fr);column-gap:8px;padding:10px;margin:7px 0}
+ .lesson small{grid-row:span 2;margin-top:2px}.lesson b{font-size:13px}.lesson em{font-size:11px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card{padding:13px}.card strong{font-size:22px}
+ .panel{padding:14px}th,td{padding:9px 4px;font-size:12px}.setting-line{align-items:flex-start;flex-direction:column}.setting-line select{max-width:none}
+}
+</style>
+</head>
+<body>
+<div id="snowLayer" aria-hidden="true"></div>
+<header>
+  <div class="logo">✦ MY<span>DIARY</span></div>
+  <div class="header-right">
+    <span class="status-pill" id="syncStatus">Supabase: загрузка…</span>
+    <div class="date" id="today"></div>
+  </div>
+</header>
+<main>
+<section class="hero">
+  <div class="eyebrow" id="heroEyebrow">ТВОЙ УЧЕБНЫЙ УГОЛОК</div>
+  <h1 id="heroTitle">Учись в своём ритме.</h1>
+  <p id="heroDesc">Расписание, оценки и задания — всё в одном месте.</p>
+</section>
+
+<nav>
+  <button class="active" data-tab="schedule" data-i18n="schedule">Расписание</button>
+  <button data-tab="bells" data-i18n="bells">Звонки</button>
+  <button data-tab="grades" data-i18n="grades">Оценки</button>
+  <button data-tab="tasks" data-i18n="tasks">Домашка</button>
+  <button data-tab="settings" data-i18n="settings">Настройки</button>
+  <button data-tab="admin" data-i18n="admin">Админка</button>
+</nav>
+
+<section id="schedule">
+  <h2 data-i18n="scheduleTitle">Расписание занятий</h2>
+  <div class="muted" id="semesterLabel">I семестр · 2026–2027 учебный год · СС-63/26</div>
+  <div class="row" style="margin-top:13px">
+    <label for="weekMode" data-i18n="weekMode">Неделя:</label>
+    <select id="weekMode" style="width:auto;min-width:170px;margin:0" onchange="renderSchedule()">
+      <option value="all">Все уроки</option>
+      <option value="numerator">Числитель</option>
+      <option value="denominator">Знаменатель</option>
+    </select>
+  </div>
+  <div class="grid" id="week"></div>
+</section>
+
+<section id="bells" class="hidden">
+  <h2 data-i18n="bellsTitle">Расписание звонков</h2>
+  <div class="muted" data-i18n="bellsIntro">Выбери продолжительность занятий</div>
+  <div class="panel">
+    <div class="row" style="margin-bottom:12px">
+      <button class="primary" id="btn80" onclick="showBell(80)" data-i18n="eighty">Пары по 80 минут</button>
+      <button class="secondary" id="btn40" onclick="showBell(40)" data-i18n="forty">Занятия по 40 минут</button>
+    </div>
+    <div id="bellTableWrap"></div>
+  </div>
+  <h2 data-i18n="practice">Практические занятия</h2>
+  <div class="panel">
+    <table>
+      <thead><tr><th data-i18n="shift">Смена</th><th data-i18n="normal">Обычная</th><th data-i18n="short">Сокращённая</th></tr></thead>
+      <tbody>
+        <tr><td>I</td><td>08:00–12:30</td><td class="time-green">08:00–10:00</td></tr>
+        <tr><td>II</td><td>12:30–17:00</td><td class="time-green">10:00–12:00</td></tr>
+        <tr><td>I</td><td>09:30–14:00</td><td class="time-green">08:45–10:45</td></tr>
+        <tr><td>II</td><td>14:20–18:50</td><td class="time-green">10:50–12:50</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="grades" class="hidden">
+  <h2 data-i18n="gradesTitle">Оценки</h2>
+  <div class="cards">
+    <div class="card"><div class="muted" data-i18n="average">Средний балл</div><strong id="average">—</strong></div>
+    <div class="card"><div class="muted" data-i18n="totalGrades">Всего оценок</div><strong id="count">0</strong></div>
+  </div>
+  <div class="panel">
+    <label data-i18n="subject">Предмет</label><input id="subject" placeholder="Например, Математика">
+    <label data-i18n="grade">Оценка (1–12)</label><input id="grade" type="number" min="1" max="12" placeholder="От 1 до 12">
+    <button class="primary" onclick="addGrade()" data-i18n="addGrade">Добавить оценку</button>
+    <div id="gradeList"></div>
+  </div>
+</section>
+
+<section id="tasks" class="hidden">
+  <h2 data-i18n="tasksTitle">Домашние задания</h2>
+  <div class="panel">
+    <label data-i18n="subject">Предмет</label><input id="taskSubject" placeholder="Предмет">
+    <label data-i18n="taskText">Задание</label><textarea id="taskText" rows="2" placeholder="Что нужно сделать?"></textarea>
+    <button class="primary" onclick="addTask()" data-i18n="addTask">Добавить задание</button>
+    <div id="taskList"></div>
+  </div>
+</section>
+
+<section id="settings" class="hidden">
+  <h2 data-i18n="settingsTitle">Настройки дневника</h2>
+  <div class="panel">
+    <div class="setting-line">
+      <div><b data-i18n="language">Язык интерфейса</b><div class="muted" data-i18n="languageHint">Выбери язык дневника</div></div>
+      <select id="language" onchange="setLanguage(this.value)"><option value="ru">Русский</option><option value="uk">Українська</option></select>
+    </div>
+    <h3 style="margin-top:18px" data-i18n="themes">Темы оформления</h3>
+    <div class="muted" data-i18n="themesHint">Выбери настроение своего дневника</div>
+    <label class="snow-toggle"><input type="checkbox" id="snowEnabled" onchange="setSnow(this.checked)"><span><b data-i18n="snowfall">Снегопад</b><br><span class="muted" data-i18n="snowfallHint">Анимированные снежинки поверх дневника</span></span></label>
+    <div class="theme-grid">
+      <button class="theme-choice" data-theme="dark" onclick="setTheme('dark')"><span class="swatch" style="background:#b69cff"></span><b data-i18n="themeDark">Космос</b><div class="muted">Dark purple</div></button>
+      <button class="theme-choice" data-theme="light" onclick="setTheme('light')"><span class="swatch" style="background:#7762c8"></span><b data-i18n="themeLight">Светлая</b><div class="muted">Light</div></button>
+      <button class="theme-choice" data-theme="christmas" onclick="setTheme('christmas')"><span class="swatch" style="background:#d64b55"></span><b data-i18n="themeChristmas">Новый год</b><div class="muted">❄️ Christmas</div></button>
+      <button class="theme-choice" data-theme="ocean" onclick="setTheme('ocean')"><span class="swatch" style="background:#52c7dc"></span><b data-i18n="themeOcean">Океан</b><div class="muted">Ocean blue</div></button>
+      <button class="theme-choice" data-theme="forest" onclick="setTheme('forest')"><span class="swatch" style="background:#75c58a"></span><b data-i18n="themeForest">Лес</b><div class="muted">Forest green</div></button>
+      <button class="theme-choice" data-theme="pink" onclick="setTheme('pink')"><span class="swatch" style="background:#f08dbd"></span><b data-i18n="themePink">Розовая</b><div class="muted">Pink</div></button>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 data-i18n="data">Данные</h3>
+    <div class="muted" data-i18n="dataHint">Оценки и домашние задания хранятся только в этом браузере.</div>
+    <button class="secondary" style="margin-top:12px" onclick="resetData()" data-i18n="reset">Удалить мои оценки и задания</button>
+  </div>
+</section>
+
+<section id="admin" class="hidden">
+  <h2>Админ-панель</h2>
+  <div class="panel" id="adminAuthPanel">
+    <h3>Вход администратора (Supabase Auth)</h3>
+    <label>Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="admin@example.com">
+    <label>Пароль</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="••••••••">
+    <div class="row">
+      <button class="primary" onclick="adminSignIn()">Войти</button>
+      <span class="muted" id="adminAuthMsg"></span>
+    </div>
+  </div>
+
+  <div id="adminWorkspace" class="hidden">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <div><b id="adminUserLabel">Авторизован</b><div class="muted">Изменения сохраняются в Supabase и обновляются у всех через Realtime.</div></div>
+        <button class="secondary" onclick="adminSignOut()">Выйти</button>
+      </div>
+      <div class="admin-tabs">
+        <button class="secondary" onclick="showAdminTab('lessons')">Расписание</button>
+        <button class="secondary" onclick="showAdminTab('subjects')">Предметы</button>
+        <button class="secondary" onclick="showAdminTab('teachers')">Учителя</button>
+        <button class="secondary" onclick="showAdminTab('bellsAdmin')">Звонки</button>
+        <button class="secondary" onclick="showAdminTab('metaAdmin')">Настройки</button>
+      </div>
+    </div>
+
+    <div class="panel" id="adminTabLessons">
+      <h3>Добавить / обновить урок</h3>
+      <div class="admin-grid">
+        <div><label>День недели</label><select id="admWeekday"><option value="1">Понедельник</option><option value="2">Вторник</option><option value="3">Среда</option><option value="4">Четверг</option><option value="5">Пятница</option></select></div>
+        <div><label>Неделя</label><select id="admWeekType"><option value="all">Все</option><option value="numerator">Числитель</option><option value="denominator">Знаменатель</option></select></div>
+        <div><label>Номер пары</label><input id="admLessonNum" type="number" min="1" max="8" value="1"></div>
+        <div><label>Кабинет / примечание</label><input id="admRoom" placeholder="Например: 16 или гурт 22"></div>
+        <div><label>Предмет</label><select id="admSubject"></select></div>
+        <div><label>Преподаватель</label><select id="admTeacher"></select></div>
+      </div>
+      <button class="primary" onclick="saveScheduleEntry()">Сохранить урок</button>
+      <div id="adminScheduleList" style="margin-top:14px"></div>
+    </div>
+
+    <div class="panel hidden" id="adminTabSubjects">
+      <h3>Предметы</h3>
+      <div class="admin-grid">
+        <div><label>Название (RU)</label><input id="subjRu" placeholder="Математика"></div>
+        <div><label>Название (UK)</label><input id="subjUk" placeholder="Математика"></div>
+      </div>
+      <button class="primary" onclick="addSubject()">Добавить предмет</button>
+      <div id="adminSubjectsList" style="margin-top:14px"></div>
+    </div>
+
+    <div class="panel hidden" id="adminTabTeachers">
+      <h3>Преподаватели</h3>
+      <label>ФИО / Инициалы</label><input id="teacherName" placeholder="Попова Л.В.">
+      <button class="primary" onclick="addTeacher()">Добавить учителя</button>
+      <div id="adminTeachersList" style="margin-top:14px"></div>
+    </div>
+
+    <div class="panel hidden" id="adminTabBellsAdmin">
+      <h3>Редактирование звонков</h3>
+      <div class="row">
+        <select id="admBellSchedule" style="max-width:260px;margin:0" onchange="renderAdminBells()"></select>
+        <button class="secondary" onclick="setDefaultBellSchedule()">Сделать по умолчанию</button>
+      </div>
+      <div class="admin-grid" style="margin-top:10px">
+        <div><label>№ пары</label><input id="bellNum" type="number" min="1" max="10" value="1"></div>
+        <div><label>Начало (HH:MM)</label><input id="bellStart" placeholder="08:00"></div>
+        <div><label>Конец (HH:MM)</label><input id="bellEnd" placeholder="09:20"></div>
+      </div>
+      <button class="primary" onclick="saveBellTime()">Сохранить звонок</button>
+      <div id="adminBellsList" style="margin-top:14px"></div>
+    </div>
+
+    <div class="panel hidden" id="adminTabMetaAdmin">
+      <h3>Метаданные дневника</h3>
+      <label>Семестр / подзаголовок</label><input id="metaSemester" placeholder="I семестр · 2026–2027 учебный год · СС-63/26">
+      <button class="primary" onclick="saveMetaSettings()">Сохранить</button>
+    </div>
+  </div>
+</section>
+
+<div class="foot" id="footerNote">Данные расписания и звонков синхронизируются с Supabase Realtime. Оценки и задания хранятся локально.</div>
+</main>
+
+<script>
+const SUPABASE_CONFIG = {
+  url: "https://rtcjywpovvstxddbudlj.supabase.co",
+  anonKey: "sb_publishable_VHPIXRHYNjFzRhbtp7rKfA_UQjLZ9o7"
+};
+
+const hasSupabaseConfig = SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey && !SUPABASE_CONFIG.anonKey.includes("ВСТАВЬ_СЮДА");
+const sb = hasSupabaseConfig ? window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey) : null;
+
+const DAY_NAMES = {
+  1: { ru: "Понедельник", uk: "Понеділок" },
+  2: { ru: "Вторник", uk: "Вівторок" },
+  3: { ru: "Среда", uk: "Середа" },
+  4: { ru: "Четверг", uk: "Четвер" },
+  5: { ru: "Пятница", uk: "П’ятниця" }
+};
+
+const dict = {
+  ru:{schedule:"Расписание",bells:"Звонки",grades:"Оценки",tasks:"Домашка",settings:"Настройки",admin:"Админка",scheduleTitle:"Расписание занятий",weekMode:"Неделя:",bellsTitle:"Расписание звонков",bellsIntro:"Выбери продолжительность занятий",eighty:"Пары по 80 минут",forty:"Занятия по 40 минут",lesson:"Пара",time:"Время",practice:"Практические занятия",shift:"Смена",normal:"Обычная",short:"Сокращённая",gradesTitle:"Оценки",average:"Средний балл",totalGrades:"Всего оценок",subject:"Предмет",grade:"Оценка (1–12)",addGrade:"Добавить оценку",tasksTitle:"Домашние задания",taskText:"Задание",addTask:"Добавить задание",settingsTitle:"Настройки дневника",language:"Язык интерфейса",languageHint:"Выбери язык дневника",themes:"Темы оформления",themesHint:"Выбери настроение своего дневника",themeDark:"Космос",themeLight:"Светлая",themeChristmas:"Новый год",themeOcean:"Океан",themeForest:"Лес",themePink:"Розовая",snowfall:"Снегопад",snowfallHint:"Анимированные снежинки поверх дневника",data:"Данные",dataHint:"Оценки и домашние задания хранятся только в этом браузере.",reset:"Удалить мои оценки и задания",all:"Все уроки",numerator:"Числитель",denominator:"Знаменатель",noLessons:"Нет занятий",teacher:"Преподаватель",confirmReset:"Удалить все оценки и задания?",empty:"Пока ничего нет"},
+  uk:{schedule:"Розклад",bells:"Дзвінки",grades:"Оцінки",tasks:"Домашнє",settings:"Налаштування",admin:"Адмінка",scheduleTitle:"Розклад занять",weekMode:"Тиждень:",bellsTitle:"Розклад дзвінків",bellsIntro:"Обери тривалість занять",eighty:"Пари по 80 хвилин",forty:"Заняття по 40 хвилин",lesson:"Пара",time:"Час",practice:"Практичні заняття",shift:"Зміна",normal:"Звичайна",short:"Скорочена",gradesTitle:"Оцінки",average:"Середній бал",totalGrades:"Усього оцінок",subject:"Предмет",grade:"Оцінка (1–12)",addGrade:"Додати оцінку",tasksTitle:"Домашні завдання",taskText:"Завдання",addTask:"Додати завдання",settingsTitle:"Налаштування щоденника",language:"Мова інтерфейсу",languageHint:"Обери мову щоденника",themes:"Теми оформлення",themesHint:"Обери настрій свого щоденника",themeDark:"Космос",themeLight:"Світла",themeChristmas:"Новий рік",themeOcean:"Океан",themeForest:"Ліс",themePink:"Рожева",snowfall:"Снігопад",snowfallHint:"Анімовані сніжинки поверх щоденника",data:"Дані",dataHint:"Оцінки та домашні завдання зберігаються лише в цьому браузері.",reset:"Видалити мої оцінки та завдання",all:"Усі уроки",numerator:"Чисельник",denominator:"Знаменник",noLessons:"Немає занять",teacher:"Викладач",confirmReset:"Видалити всі оцінки та завдання?",empty:"Поки що порожньо"}
+};
+
+let state = {
+  subjects: [],
+  teachers: [],
+  entries: [],
+  bellSchedules: [],
+  bellTimes: [],
+  meta: { semester: "I семестр · 2026–2027 учебный год · СС-63/26" },
+  activeBellDuration: 80,
+  session: null
+};
+
+let lang = localStorage.getItem("diaryLang") || "ru";
+let theme = localStorage.getItem("diaryTheme") || "dark";
+let snowOn = localStorage.getItem("diarySnow");
+if (snowOn === null) snowOn = (theme === "christmas" ? "true" : "false");
+
+const $ = id => document.getElementById(id);
+const tr = k => (dict[lang] && dict[lang][k]) || dict.ru[k] || k;
+const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtTime = t => String(t || "").slice(0, 5);
+
+function setStatus(text, isLive = false) {
+  const el = $("syncStatus");
+  el.textContent = text;
+  el.classList.toggle("live", isLive);
+}
+
+async function loadDiaryData() {
+  if (!sb) {
+    setStatus("Supabase: нужен anon key", false);
+    renderAll();
+    return;
+  }
+  const [subjRes, teachRes, schedRes, bellSchedRes, bellTimesRes, settingsRes] = await Promise.all([
+    sb.from("subjects").select("*").order("name_ru"),
+    sb.from("teachers").select("*").order("name"),
+    sb.from("schedule_entries").select("*").order("weekday").order("lesson_number"),
+    sb.from("bell_schedules").select("*").order("duration_minutes", { ascending: false }),
+    sb.from("bell_times").select("*").order("lesson_number"),
+    sb.from("diary_settings").select("*")
+  ]);
+
+  if (subjRes.error || schedRes.error) {
+    setStatus("Supabase: ошибка чтения", false);
+    return;
+  }
+
+  state.subjects = subjRes.data || [];
+  state.teachers = teachRes.data || [];
+  state.entries = schedRes.data || [];
+  state.bellSchedules = bellSchedRes.data || [];
+  state.bellTimes = bellTimesRes.data || [];
+
+  const metaRow = (settingsRes.data || []).find(r => r.key === "meta");
+  if (metaRow?.value?.semester) state.meta.semester = metaRow.value.semester;
+
+  const defBell = state.bellSchedules.find(b => b.is_default);
+  if (defBell) state.activeBellDuration = defBell.duration_minutes;
+
+  setStatus("Supabase: Realtime", true);
+  renderAll();
+  renderAdminLists();
+}
+
+function subscribeRealtime() {
+  if (!sb) return;
+  sb.channel("diary-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "schedule_entries" }, loadDiaryData)
+    .on("postgres_changes", { event: "*", schema: "public", table: "bell_times" }, loadDiaryData)
+    .on("postgres_changes", { event: "*", schema: "public", table: "bell_schedules" }, loadDiaryData)
+    .on("postgres_changes", { event: "*", schema: "public", table: "subjects" }, loadDiaryData)
+    .on("postgres_changes", { event: "*", schema: "public", table: "teachers" }, loadDiaryData)
+    .on("postgres_changes", { event: "*", schema: "public", table: "diary_settings" }, loadDiaryData)
+    .subscribe();
+}
+
+function lessonStartFor(num) {
+  const sched = state.bellSchedules.find(b => b.duration_minutes === 80) || state.bellSchedules[0];
+  if (!sched) return "";
+  const row = state.bellTimes.find(t => t.schedule_id === sched.id && t.lesson_number === num);
+  return row ? fmtTime(row.starts_at) : "";
+}
+
+function renderSchedule() {
+  const mode = $("weekMode").value;
+  const subjMap = new Map(state.subjects.map(s => [s.id, s]));
+  const teachMap = new Map(state.teachers.map(t => [t.id, t]));
+  $("semesterLabel").textContent = state.meta.semester || "";
+
+  $("week").innerHTML = [1, 2, 3, 4, 5].map(dayNum => {
+    const items = state.entries.filter(e => e.weekday === dayNum && (mode === "all" || e.week_type === "all" || e.week_type === mode));
+    const dayTitle = DAY_NAMES[dayNum][lang] || DAY_NAMES[dayNum].ru;
+    return `<div class="day"><h3>${dayTitle}</h3>${items.length ? items.map(e => {
+      const subj = subjMap.get(e.subject_id);
+      const teach = teachMap.get(e.teacher_id);
+      const subjTitle = subj ? (lang === "uk" ? subj.name_uk : subj.name_ru) : "—";
+      const timeStr = lessonStartFor(e.lesson_number);
+      const weekBadge = e.week_type === "numerator" ? " · " + tr("numerator") : e.week_type === "denominator" ? " · " + tr("denominator") : "";
+      const roomBadge = e.room ? ` · ${escapeHtml(e.room)}` : "";
+      return `<div class="lesson"><small>${escapeHtml(timeStr || (e.lesson_number + " пара"))}</small><b>${escapeHtml(subjTitle)}</b><em>${tr("teacher")}: ${escapeHtml(teach?.name || "—")}${weekBadge}${roomBadge}</em></div>`;
+    }).join("") : `<div class="muted">${tr("noLessons")}</div>`}</div>`;
+  }).join("");
+}
+
+function showBell(duration) {
+  state.activeBellDuration = Number(duration);
+  $("btn80").className = state.activeBellDuration === 80 ? "primary" : "secondary";
+  $("btn40").className = state.activeBellDuration === 40 ? "primary" : "secondary";
+  const sched = state.bellSchedules.find(b => b.duration_minutes === state.activeBellDuration);
+  const rows = sched ? state.bellTimes.filter(t => t.schedule_id === sched.id) : [];
+  $("bellTableWrap").innerHTML = rows.length
+    ? `<table><thead><tr><th>${tr("lesson")}</th><th>${tr("time")}</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.lesson_number}</td><td class="${state.activeBellDuration === 40 ? "time-green" : ""}">${fmtTime(r.starts_at)}–${fmtTime(r.ends_at)}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="muted">${tr("empty")}</div>`;
+}
+
+let grades = JSON.parse(localStorage.getItem("myDiaryGrades") || "[]");
+let tasks = JSON.parse(localStorage.getItem("myDiaryTasks") || "[]");
+function saveLocal() { localStorage.setItem("myDiaryGrades", JSON.stringify(grades)); localStorage.setItem("myDiaryTasks", JSON.stringify(tasks)); }
+function renderGrades() {
+  $("count").textContent = grades.length;
+  $("average").textContent = grades.length ? (grades.reduce((a, b) => a + b.value, 0) / grades.length).toFixed(2) : "—";
+  $("gradeList").innerHTML = grades.length ? grades.map((g, i) => `<div class="task"><span>${escapeHtml(g.subject)}: <b>${g.value}</b></span><button class="delete" onclick="delGrade(${i})">×</button></div>`).join("") : `<p class="muted">${tr("empty")}</p>`;
+}
+function addGrade() {
+  const s = $("subject").value.trim(), v = Number($("grade").value);
+  if (!s || !Number.isInteger(v) || v < 1 || v > 12) return alert("1–12");
+  grades.push({ subject: s, value: v }); saveLocal(); $("subject").value = ""; $("grade").value = ""; renderGrades();
+}
+function delGrade(i) { grades.splice(i, 1); saveLocal(); renderGrades(); }
+function renderTasks() {
+  $("taskList").innerHTML = tasks.length ? tasks.map((t, i) => `<div class="task ${t.done ? "done" : ""}"><input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask(${i})"><span><b>${escapeHtml(t.subject)}</b><br>${escapeHtml(t.text)}</span><button class="delete" onclick="delTask(${i})">×</button></div>`).join("") : `<p class="muted">${tr("empty")}</p>`;
+}
+function addTask() {
+  const s = $("taskSubject").value.trim(), t = $("taskText").value.trim();
+  if (!s || !t) return;
+  tasks.push({ subject: s, text: t, done: false }); saveLocal(); $("taskSubject").value = ""; $("taskText").value = ""; renderTasks();
+}
+function toggleTask(i) { tasks[i].done = !tasks[i].done; saveLocal(); renderTasks(); }
+function delTask(i) { tasks.splice(i, 1); saveLocal(); renderTasks(); }
+function resetData() { if (confirm(tr("confirmReset"))) { grades = []; tasks = []; saveLocal(); renderGrades(); renderTasks(); } }
+
+function setLanguage(v) { lang = v; localStorage.setItem("diaryLang", v); applyLanguage(); }
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.dataset.i18n; if (dict[lang][k]) el.textContent = dict[lang][k]; });
+  $("weekMode").innerHTML = `<option value="all">${tr("all")}</option><option value="numerator">${tr("numerator")}</option><option value="denominator">${tr("denominator")}</option>`;
+  $("language").value = lang;
+  $("today").textContent = new Date().toLocaleDateString(lang === "uk" ? "uk-UA" : "ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  renderAll();
+}
+
+const themes = {
+  dark:{bg:"#090a10",surface:"#12141e",surface2:"#1a1d29",line:"#2b3040",text:"#f4f5fb",muted:"#9ba2b5",accent:"#b69cff",accent2:"#7f6be0",symbol:"✦"},
+  light:{bg:"#f2f1f8",surface:"#ffffff",surface2:"#eeecf5",line:"#d9d5e5",text:"#242333",muted:"#777487",accent:"#7864c8",accent2:"#a28ee9",symbol:"✧"},
+  christmas:{bg:"#07130f",surface:"#10231b",surface2:"#193126",line:"#31513d",text:"#f6f4e9",muted:"#b4c7b9",accent:"#e85c68",accent2:"#d5b65c",symbol:"❄"},
+  ocean:{bg:"#07121b",surface:"#102331",surface2:"#173244",line:"#285065",text:"#effaff",muted:"#9ab8c8",accent:"#55cbe0",accent2:"#328cae",symbol:"〰"},
+  forest:{bg:"#0b140d",surface:"#152319",surface2:"#1e3022",line:"#354b38",text:"#eff8ef",muted:"#a7bba8",accent:"#83d69a",accent2:"#4e9d69",symbol:"❧"},
+  pink:{bg:"#190e19",surface:"#29172a",surface2:"#38203a",line:"#593451",text:"#fff1fa",muted:"#c9a9c1",accent:"#f08dbd",accent2:"#bd5d91",symbol:"♡"}
+};
+function setTheme(name) { theme = name; localStorage.setItem("diaryTheme", name); if (name === "christmas") snowOn = "true"; localStorage.setItem("diarySnow", snowOn); applyTheme(); renderSnow(); }
+function applyTheme() { const t = themes[theme] || themes.dark; for (const k of ["bg","surface","surface2","line","text","muted","accent","accent2"]) document.documentElement.style.setProperty("--" + k, t[k]); document.documentElement.style.setProperty("--hero-symbol", '"' + t.symbol + '"'); document.querySelectorAll(".theme-choice").forEach(b => b.classList.toggle("active", b.dataset.theme === theme)); document.querySelector('meta[name="theme-color"]').content = t.bg; }
+function setSnow(on) { snowOn = String(!!on); localStorage.setItem("diarySnow", snowOn); renderSnow(); }
+function renderSnow() {
+  const enabled = snowOn === "true" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const layer = $("snowLayer"); layer.style.display = enabled ? "block" : "none"; $("snowEnabled").checked = snowOn === "true";
+  if (!enabled) { layer.innerHTML = ""; return; }
+  if (layer.childElementCount) return;
+  for (let i = 0; i < (window.innerWidth < 600 ? 28 : 48); i++) {
+    const flake = document.createElement("span"); flake.className = "snowflake"; flake.textContent = ["❄","•","✧"][i % 3];
+    flake.style.left = (Math.random() * 100) + "%"; flake.style.fontSize = (7 + Math.random() * 12) + "px";
+    flake.style.animationDuration = (8 + Math.random() * 13) + "s"; flake.style.animationDelay = (-Math.random() * 20) + "s";
+    flake.style.setProperty("--drift", (-45 + Math.random() * 90) + "px"); layer.appendChild(flake);
+  }
+}
+
+async function adminSignIn() {
+  if (!sb) return;
+  const email = $("adminEmail").value.trim(), password = $("adminPassword").value;
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  $("adminAuthMsg").textContent = error ? error.message : "Вход выполнен";
+}
+async function adminSignOut() { if (sb) await sb.auth.signOut(); }
+function syncAuthUI(session) {
+  state.session = session;
+  $("adminAuthPanel").classList.toggle("hidden", !!session);
+  $("adminWorkspace").classList.toggle("hidden", !session);
+  if (session) $("adminUserLabel").textContent = session.user.email || "Администратор";
+}
+function showAdminTab(id) {
+  ["adminTabLessons","adminTabSubjects","adminTabTeachers","adminTabBellsAdmin","adminTabMetaAdmin"].forEach(t => $(t).classList.toggle("hidden", t !== (id === "lessons" ? "adminTabLessons" : id === "subjects" ? "adminTabSubjects" : id === "teachers" ? "adminTabTeachers" : id === "bellsAdmin" ? "adminTabBellsAdmin" : "adminTabMetaAdmin")));
+}
+function renderAdminLists() {
+  $("admSubject").innerHTML = state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.name_ru)}</option>`).join("");
+  $("admTeacher").innerHTML = state.teachers.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join("");
+  $("admBellSchedule").innerHTML = state.bellSchedules.map(b => `<option value="${b.id}">${escapeHtml(b.name)} (${b.duration_minutes} мин)</option>`).join("");
+  $("metaSemester").value = state.meta.semester || "";
+
+  const subjMap = new Map(state.subjects.map(s => [s.id, s.name_ru]));
+  const teachMap = new Map(state.teachers.map(t => [t.id, t.name]));
+  $("adminScheduleList").innerHTML = state.entries.map(e => `<div class="item-row"><span><b>${DAY_NAMES[e.weekday].ru}</b> · пара ${e.lesson_number} (${e.week_type}) — ${escapeHtml(subjMap.get(e.subject_id) || "—")} · ${escapeHtml(teachMap.get(e.teacher_id) || "—")}</span><button class="danger-btn" onclick="deleteScheduleEntry('${e.id}')">Удалить</button></div>`).join("");
+  $("adminSubjectsList").innerHTML = state.subjects.map(s => `<div class="item-row"><span>${escapeHtml(s.name_ru)} / ${escapeHtml(s.name_uk)}</span><button class="danger-btn" onclick="deleteSubject('${s.id}')">Удалить</button></div>`).join("");
+  $("adminTeachersList").innerHTML = state.teachers.map(t => `<div class="item-row"><span>${escapeHtml(t.name)}</span><button class="danger-btn" onclick="deleteTeacher('${t.id}')">Удалить</button></div>`).join("");
+  renderAdminBells();
+}
+function renderAdminBells() {
+  const id = $("admBellSchedule").value;
+  const rows = state.bellTimes.filter(t => t.schedule_id === id);
+  $("adminBellsList").innerHTML = rows.map(r => `<div class="item-row"><span>Пара ${r.lesson_number}: ${fmtTime(r.starts_at)}–${fmtTime(r.ends_at)}</span><button class="danger-btn" onclick="deleteBellTime('${r.id}')">Удалить</button></div>`).join("");
+}
+async function saveScheduleEntry() {
+  const payload = { weekday: Number($("admWeekday").value), week_type: $("admWeekType").value, lesson_number: Number($("admLessonNum").value), subject_id: $("admSubject").value || null, teacher_id: $("admTeacher").value || null, room: $("admRoom").value.trim() || null };
+  const { error } = await sb.from("schedule_entries").insert(payload);
+  if (error) alert(error.message); else await loadDiaryData();
+}
+async function deleteScheduleEntry(id) { await sb.from("schedule_entries").delete().eq("id", id); await loadDiaryData(); }
+async function addSubject() {
+  const name_ru = $("subjRu").value.trim(), name_uk = $("subjUk").value.trim();
+  if (!name_ru || !name_uk) return;
+  const { error } = await sb.from("subjects").insert({ name_ru, name_uk });
+  if (error) alert(error.message); else { $("subjRu").value = ""; $("subjUk").value = ""; await loadDiaryData(); }
+}
+async function deleteSubject(id) { await sb.from("subjects").delete().eq("id", id); await loadDiaryData(); }
+async function addTeacher() {
+  const name = $("teacherName").value.trim();
+  if (!name) return;
+  const { error } = await sb.from("teachers").insert({ name });
+  if (error) alert(error.message); else { $("teacherName").value = ""; await loadDiaryData(); }
+}
+async function deleteTeacher(id) { await sb.from("teachers").delete().eq("id", id); await loadDiaryData(); }
+async function saveBellTime() {
+  const schedule_id = $("admBellSchedule").value, lesson_number = Number($("bellNum").value), starts_at = $("bellStart").value.trim(), ends_at = $("bellEnd").value.trim();
+  if (!schedule_id || !starts_at || !ends_at) return;
+  const { error } = await sb.from("bell_times").insert({ schedule_id, lesson_number, starts_at, ends_at });
+  if (error) alert(error.message); else await loadDiaryData();
+}
+async function deleteBellTime(id) { await sb.from("bell_times").delete().eq("id", id); await loadDiaryData(); }
+async function setDefaultBellSchedule() {
+  const id = $("admBellSchedule").value;
+  await sb.from("bell_schedules").update({ is_default: false }).neq("id", "00000000-0000-0000-0000-000000000000");
+  await sb.from("bell_schedules").update({ is_default: true }).eq("id", id);
+  await loadDiaryData();
+}
+async function saveMetaSettings() {
+  const semester = $("metaSemester").value.trim();
+  await sb.from("diary_settings").upsert({ key: "meta", value: { semester } });
+  await loadDiaryData();
+}
+
+function renderAll() { renderSchedule(); showBell(state.activeBellDuration); renderGrades(); renderTasks(); }
+
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  ["schedule","bells","grades","tasks","settings","admin"].forEach(id => $(id).classList.toggle("hidden", id !== b.dataset.tab));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}));
+
+applyTheme(); applyLanguage(); renderSnow();
+if (sb) {
+  sb.auth.getSession().then(({ data }) => syncAuthUI(data.session));
+  sb.auth.onAuthStateChange((_e, session) => syncAuthUI(session));
+  subscribeRealtime();
+  loadDiaryData();
+}
+</script>
+</body>
+</html>
